@@ -37,6 +37,10 @@ h2.p{font-size:1.35rem;color:#0F3D3A;margin:0;padding:0}
 .note{font-size:.8rem;padding:4px 10px}.k{padding:6px 14px}.k b{font-size:1.35rem}.kpis{margin:0 0 6px}[data-testid="stSidebar"] button>div,[data-testid="stSidebar"] button>div>span{width:100%;justify-content:flex-start;text-align:left}
 .g th,.g td{padding:7px 10px;font-size:.9rem}
 .foot{border:0;color:#8FBAB4;margin-top:18px}
+@media(min-width:769px){[data-testid="stSidebar"]{width:210px!important;min-width:210px!important;max-width:210px!important}}
+.bar{position:fixed;bottom:0;left:210px;right:0;background:#F8FAFC;border-top:1px solid #CBD5E1;padding:8px 32px;color:#64748B;font-size:.8rem;z-index:5}
+@media(max-width:768px){.bar{position:static;padding:8px 0}}
+h2.p{margin-bottom:8px}
 </style>""", unsafe_allow_html=True)
 md = lambda s, box=st: box.markdown(s, unsafe_allow_html=True)
 badge = lambda s: f'<span class="badge {s}">{s}</span>'
@@ -47,9 +51,7 @@ def table(head, rows):
     tr = "".join("<tr>" + "".join(f"<td>{c}</td>" for c in r) + "</tr>" for r in rows)
     md(f'<div class="wrap"><table class="g"><tr>{th}</tr>{tr}</table></div>')
 
-PAGES = {"Risk overview": "Write safety across 114 MCP tools (37 core, 77 early-access Sequencer)",
-         "Qualification review": "Cold call and discovery evidence, reviewed before a meeting counts",
-         "Pilot proposal": "One-week paid QA pilot"}
+PAGES = ["Risk overview", "Qualification review", "Pilot proposal"]
 st.session_state.setdefault("page", "Risk overview")
 if "mode" in st.session_state:
     st.session_state.mode = st.session_state.mode  # keep the choice across workspaces
@@ -60,11 +62,10 @@ with st.sidebar:
     for name in PAGES:
         st.button(name, key=name, width="stretch", type="primary" if st.session_state.page == name else "secondary",
                   on_click=lambda n=name: st.session_state.update(page=n))
-    md('<div class="foot">Prepared by Rabia Ikram<br>AI Agent QA &amp; Data Reliability</div>')
 
 page = st.session_state.page
-md(f'<h2 class="p">Salesfinity Agent &amp; MCP Reliability Audit · {page}</h2><div class="sub">{PAGES[page]}</div>'
-   '<div class="note"><b>Mocked contract simulation.</b> Based on public documentation at docs.salesfinity.ai, run on synthetic data with no API calls. Not a report of live outages.</div>')
+md(f'<h2 class="p">{page}</h2>')
+md('<div class="bar">Prepared by Rabia Ikram · AI Agent QA &amp; Data Reliability &nbsp;|&nbsp; Simulation on synthetic data, no live API calls</div>')
 
 PRIORITY = ["High", "High", "Medium", "High", "Medium", "High"]  # assessed by the auditor
 
@@ -96,7 +97,6 @@ if page == "Risk overview":
                 st.json(results[i]["payload"])
 
 elif page == "Qualification review":
-    st.caption("Deterministic Fixture Mode — swaps directly to your preferred LLM + verification runner in production")
     decision, why = st.session_state.get("review", ("PENDING", ""))
     with st.container(border=True):
         md(f'<b>NEEDS REVIEW — DISPUTE ELIGIBLE</b> &nbsp;{badge(decision)}<br>Simulated Slack card: discovery does not support the cold-call qualification.')
