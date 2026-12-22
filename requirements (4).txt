@@ -1,0 +1,4 @@
+streamlit>=1.49,<2
+pydantic>=2.7,<3
+phonenumbers>=8.13,<10
+pytest>=8,<10
