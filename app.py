@@ -6,79 +6,94 @@ from report_export import summary_md
 
 st.set_page_config(page_title="Salesfinity Agent QA Audit", page_icon="🛡️", layout="wide")
 st.markdown("""<style>
-.block-container{max-width:1120px;padding-top:3.5rem}
-h1,h2,h3{color:#134E4A;letter-spacing:-.02em}
-.banner{background:#FFFBEB;border:1px solid #F59E0B;border-radius:8px;padding:12px 16px;color:#78350F}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin:12px 0}
-.kpi{background:#fff;border:1px solid #CBD5E1;border-top:3px solid #0F766E;border-radius:8px;padding:12px}
-.kpi b{display:block;font-size:1.8rem;color:#134E4A}
-.badge{font-weight:700;border-radius:99px;padding:3px 12px}
-.PASS{background:#DCFCE7;color:#166534}.FAIL{background:#FEE2E2;color:#991B1B}.PARTIAL{background:#FEF3C7;color:#92400E}
-.pill{display:inline-block;background:#F1F5F9;border:1px solid #CBD5E1;border-radius:6px;padding:3px 10px}
-.slack table{width:100%;border-collapse:collapse;margin-top:10px}.slack td,.slack th{border:0;border-top:1px solid #E2E8F0;padding:8px 4px;text-align:left;vertical-align:top}
-.PENDING{background:#FEF3C7;color:#92400E}.APPROVED{background:#DCFCE7;color:#166534}.DISPUTED{background:#FEE2E2;color:#991B1B}
-.slack{overflow-x:auto;background:#fff;border:1px solid #CBD5E1;border-left:5px solid #D97706;border-radius:8px;padding:16px}
+.block-container{max-width:1080px;padding-top:3.2rem}
+h1.t{font-size:1.55rem;color:#134E4A;margin:0;padding:0}
+.sub{color:#475569;margin:2px 0 8px}
+.note{border-left:3px solid #D97706;background:#FFFBEB;color:#78350F;padding:6px 12px;font-size:.88rem}
+.score{font-size:1.05rem;padding-top:6px}
+.wrap{overflow-x:auto}
+table.g{width:100%;border-collapse:collapse;background:#fff;border:1px solid #CBD5E1}
+.g th,.g td{border:0;border-bottom:1px solid #E2E8F0;padding:9px 12px;text-align:left}
+.g th{background:#EEF4F5;color:#134E4A}
+.badge{font-weight:700;border-radius:99px;padding:2px 10px;font-size:.85rem}
+.PASS,.APPROVED{background:#DCFCE7;color:#166534}.FAIL,.DISPUTED{background:#FEE2E2;color:#991B1B}.PARTIAL,.PENDING{background:#FEF3C7;color:#92400E}
+header[data-testid="stHeader"]{display:none}.block-container{padding-top:1.2rem!important}
+.hero{background:#0F3D3A;color:#fff;border-radius:10px;padding:18px 22px;margin-bottom:10px}
+.hero h1{color:#fff;font-size:1.6rem;margin:0;padding:0}.hero div{color:#B7D5D1;margin-top:4px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:8px 0 12px}
+.k{background:#fff;border:1px solid #CBD5E1;border-radius:8px;padding:10px 14px;color:#475569;font-size:.85rem}
+.k b{display:block;font-size:1.6rem;color:#0F3D3A}
+.High{color:#B91C1C;font-weight:700}.Medium{color:#B45309;font-weight:700}
+.foot{border-top:1px solid #CBD5E1;margin-top:28px;padding-top:10px;color:#64748B;font-size:.82rem}
 </style>""", unsafe_allow_html=True)
-md = lambda s: st.markdown(s, unsafe_allow_html=True)
+md = lambda s, box=st: box.markdown(s, unsafe_allow_html=True)
+badge = lambda s: f'<span class="badge {s}">{s}</span>'
+esc = html.escape
 
-with st.sidebar:
-    st.header("Rabia Ikram")
-    st.write("AI Agent QA & Data Reliability · Lahore (PKT)")
-    st.info("Overnight QA: reports ready before 8:00 AM PST. Live overlap 9:00–11:00 PM PKT (8:00–10:00 AM PST).")
-    st.subheader("1-week paid pilot")
-    st.markdown("1. Map agent write paths across 114 MCP tools\n2. Test guardrails in a scope you approve\n3. Deliver ranked risks, repro cases and fixes")
-    st.download_button("Download audit summary", summary_md(), "salesfinity_audit_summary.md", "text/markdown", width="stretch")
+def table(head, rows):
+    th = "".join(f"<th>{h}</th>" for h in head)
+    tr = "".join("<tr>" + "".join(f"<td>{c}</td>" for c in r) + "</tr>" for r in rows)
+    md(f'<div class="wrap"><table class="g"><tr>{th}</tr>{tr}</table></div>')
 
-st.title("Rabia Ikram — Salesfinity Agent & MCP Reliability Audit")
-md('<div class="banner"><b>Mocked contract simulation.</b> These are documented edge cases from docs.salesfinity.ai run on synthetic data. They are not claims of live outages. No API calls or keys.</div>')
-st.write("37 core tools on /mcp/tools and 77 early-access Sequencer tools on /mcp/sequencer-tools act on live workspaces, with no separate sandbox.")
-safety, ari = st.tabs(["MCP & data safety harness", "Ari transcript qualification gate"])
+md('<div class="hero"><h1>Salesfinity Agent &amp; MCP Reliability Audit</h1>'
+   '<div>Write safety and data integrity across 114 MCP tools (37 core, 77 early-access Sequencer)</div></div>'
+   '<div class="note"><b>Mocked contract simulation.</b> Based on public documentation at docs.salesfinity.ai, run on synthetic data with no API calls. Not a report of live outages.</div>')
+safety, ari, pilot = st.tabs(["Risk overview", "Qualification review", "Pilot proposal"])
+
+PRIORITY = ["High", "High", "Medium", "High", "Medium", "High"]  # assessed by the auditor
 
 with safety:
-    mode = st.radio("Mode", ["Simulate Unprotected Agent", "Run With Guardrail Layer"], horizontal=True)
+    mode = st.radio("Mode", ["Simulate Unprotected Agent", "Run With Guardrail Layer"], horizontal=True, label_visibility="collapsed")
     guard = mode == "Run With Guardrail Layer"
-    results = [(f(guard), t, impact, rule) for f, t, impact, rule in CHECKS]
-    passed = sum(r[0]["passed"] for r in results)
-    kpis = [("Checks passing", f"{passed}/6"), ("Checks failing", f"{6-passed}/6"), ("Live API calls", "0")]
-    md('<div class="grid">' + "".join(f'<div class="kpi">{k}<b>{v}</b></div>' for k, v in kpis) + "</div>")
-    for i, (r, title, impact, rule) in enumerate(results, 1):
-        with st.container(border=True):
-            s = "PASS" if r["passed"] else "FAIL"
-            md(f'<span class="badge {s}">{s}</span> &nbsp;<b>{i}. {title}</b>')
-            now = f'<span class="pill {s}">After: {r["after"]}</span>' if guard else '<span class="pill">After: run guardrails</span>'
-            md(f'{r["metric"]}: <span class="pill">Before: {r["before"]}</span> → {now}')
-            md(f"<b>CEO impact:</b> {html.escape(impact)}")
-            with st.expander("Payload and rule"):
-                st.write(rule)
-                st.json(r["payload"])
+    results = [f(guard) for f, *_ in CHECKS]
+    passed = sum(r["passed"] for r in results)
+    kpis = [("Controls passing", f"{passed} / 6"), ("Open failures", 6 - passed),
+            ("High-priority failures", sum(PRIORITY[n] == "High" and not r["passed"] for n, r in enumerate(results))), ("Live API calls", 0)]
+    md('<div class="kpis">' + "".join(f'<div class="k">{k}<b>{v}</b></div>' for k, v in kpis) + '</div>')
+    table(["Risk area", "Priority", "Measure", "Before", "After", "Status"],
+          [[f"<b>{t}</b>", f'<span class="{PRIORITY[n]}">{PRIORITY[n]}</span>', r["metric"], f(False)["before"],
+            r["after"] if guard else "—", badge("PASS" if r["passed"] else "FAIL")]
+           for n, (r, (f, t, *_)) in enumerate(zip(results, CHECKS))])
+    st.write("")
+    i = st.selectbox("Risk detail", range(6), format_func=lambda n: CHECKS[n][1])
+    _, _, impact, rule = CHECKS[i]
+    with st.container(border=True):
+        a, b = st.columns(2)
+        md(f"<b>Business impact</b><br>{esc(impact)}", a)
+        md(f"<b>Guardrail control</b><br>{esc(rule)}", b)
+        with st.expander("Technical evidence (synthetic payload)"):
+            st.json(results[i]["payload"])
+
+def decide(value):
+    st.session_state.review = (value, st.session_state.reason)
 
 with ari:
     st.caption("Deterministic Fixture Mode — swaps directly to your preferred LLM + verification runner in production")
-    for col, label, text in zip(st.columns(2), ["Synthetic cold call", "Synthetic discovery call"], [COLD, DISCOVERY]):
-        with col:
-            st.subheader(label)
-            with st.container(border=True):
-                for line in text.splitlines():
-                    who, said = line.split(": ", 1)
-                    st.markdown(f"**{who}:** {said}")
-    st.subheader("Grades with verbatim quotes")
-    for name, (c, cq, d, dq) in GRADES.items():
-        st.markdown(f"**{name}**")
-        for col, grade, quote in zip(st.columns(2), (c, d), (cq, dq)):
-            col.markdown(f'<span class="badge {grade}">{grade}</span> “{html.escape(quote)}”', unsafe_allow_html=True)
-    st.subheader("Slack preview (simulated)")
-    card = st.empty()  # filled after the buttons so the badge is current
-    reason = st.text_input("Reason (optional)")
-    a, b, _ = st.columns([1, 1, 3])
-    if a.button("Approve", type="primary", width="stretch"):
-        st.session_state.review = ("APPROVED", reason)
-    if b.button("Dispute", width="stretch"):
-        st.session_state.review = ("DISPUTED", reason)
     decision, why = st.session_state.get("review", ("PENDING", ""))
-    rows = "".join(f'<tr><td><b>{k}</b></td><td><span class="badge {c}">{c}</span></td><td><span class="badge {d}">{d}</span></td><td>“{html.escape(dq)}”</td></tr>'
-                   for k, (c, _, d, dq) in GRADES.items())
-    card.markdown(f'<div class="slack"><b>NEEDS REVIEW — DISPUTE ELIGIBLE</b> &nbsp;<span class="badge {decision}">{decision}</span>'
-                  f'<table><tr><th>Criterion</th><th>Cold</th><th>Discovery</th><th>Discovery evidence</th></tr>{rows}</table></div>', unsafe_allow_html=True)
-    if why:
-        st.text(f"Logged reason: {why}")
-    st.download_button("Download Slack JSON", json.dumps(slack_payload(decision, why), indent=2, ensure_ascii=False), "slack_review.json", "application/json")
+    with st.container(border=True):
+        md(f'<b>NEEDS REVIEW — DISPUTE ELIGIBLE</b> &nbsp;{badge(decision)}<br>Simulated Slack card: discovery does not support the cold-call qualification.')
+        table(["Criterion", "Cold call", "Discovery"],
+              [[f"<b>{k}</b>", f"{badge(c)} “{esc(cq)}”", f"{badge(d)} “{esc(dq)}”"] for k, (c, cq, d, dq) in GRADES.items()])
+        st.text_input("Reason (optional)", key="reason")
+        a, b, c = st.columns(3)
+        a.button("Approve", type="primary", width="stretch", on_click=decide, args=("APPROVED",))
+        b.button("Dispute", width="stretch", on_click=decide, args=("DISPUTED",))
+        c.download_button("Download Slack JSON", json.dumps(slack_payload(decision, why), indent=2, ensure_ascii=False), "slack_review.json", "application/json", width="stretch")
+        if why:
+            st.text(f"Logged reason: {why}")
+    with st.expander("Full synthetic transcripts"):
+        for col, label, text in zip(st.columns(2), ["Cold call", "Discovery call"], [COLD, DISCOVERY]):
+            col.markdown(f"**{label}**")
+            for line in text.splitlines():
+                who, said = line.split(": ", 1)
+                col.markdown(f"**{who}:** {said}")
+
+with pilot:
+    st.subheader("One-week paid QA pilot")
+    table(["Phase", "Scope", "Deliverable"],
+          [["1. Map", "Agent write paths across 114 MCP tools", "Risk register"],
+           ["2. Test", "Guardrails, in a workspace and scope you approve", "Reproducible test cases"],
+           ["3. Report", "Findings ranked by business risk", "Recommended fixes"]])
+    st.write("Reports delivered before 8:00 AM PST. Daily live overlap 8:00–10:00 AM PST.")
+    st.download_button("Download audit summary", summary_md(), "salesfinity_audit_summary.md", "text/markdown")
+md('<div class="foot">Prepared by Rabia Ikram · AI Agent QA &amp; Data Reliability</div>')
